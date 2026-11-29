@@ -1,0 +1,15 @@
+[Unit]
+Description=FX30 Open Gate Pocket Injector (Whisplay HAT)
+After=local-fs.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/fx30-whisplay-injector
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /home/pi/fx30-whisplay-injector/injector.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
