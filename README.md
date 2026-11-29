@@ -1,78 +1,87 @@
-# FX30 Open Gate Pocket Injector (Pi Zero 2 W + Whisplay)
+# FX30 Whisplay injector
 
-**Status: Early Alpha / Weekend Stopgap** — Thrown together in a few hours with AI assistance so I could field-test [ArcaneLantern/fx30-open-gate-test](https://github.com/ArcaneLantern/fx30-open-gate-test) on my Sony FX30 without carrying a laptop around.
+A quick Pi Zero 2 W frontend for [ArcaneLantern/fx30-open-gate-test](https://github.com/ArcaneLantern/fx30-open-gate-test) using the [PiSugar Whisplay HAT](https://github.com/PiSugar/Whisplay) and a PiSugar 3 battery.
 
-This is just a temporary middle ground while upstream development is still moving fast (waiting on 30p, new modes, or whatever more permanent trigger method they eventually figure out). Sharing it in case anyone else has a Pi Zero 2 W + PiSugar Whisplay lying around and wants a portable 1-button injector.
+This is an early alpha built in a few hours with AI assistance. I wanted a small pocket box that runs the 1-plug 5.7K and 4K open-gate scripts on my FX30 (firmware 6.01) without carrying a laptop. Think of it as a temporary stopgap while upstream development is still moving fast.
 
-![FX30 Injector Menu](docs/images/01-menu.jpg)
+![FX30 injector menu](docs/images/01-menu.jpg)
 
-## In action (1-plug 5.7K Open Gate)
+## Photos
 
-| Plugged in (`USB READY`) | Live injection (`CHK → K5 → K16 → K19 → S16`) |
+| Connected (`USB READY`) | Running check |
 | --- | --- |
-| ![Plugged into FX30](docs/images/02-usb-ready.jpg) | ![Injecting FX30](docs/images/04-injecting.jpg) |
+| ![Connected to FX30](docs/images/02-usb-ready.jpg) | ![Running check on FX30](docs/images/04-injecting.jpg) |
 
-| 1-button hold | Done (`5.7K READY!`) |
+| Side button | Finished (`5.7K READY!`) |
 | --- | --- |
-| ![Holding single side button](docs/images/03-button.jpg) | ![5.7K Ready](docs/images/05-done.jpg) |
+| ![Holding the side button](docs/images/03-button.jpg) | ![5.7K ready screen](docs/images/05-done.jpg) |
 
-### Before (16:9 stock) vs. After (3:2 5.7K Open Gate)
+Stock 16:9 framing vs. 3:2 open gate after running the 5.7K mode:
 
-| Before (16:9) | After (3:2 Open Gate) |
+| Before (16:9) | After (3:2) |
 | --- | --- |
 | ![Before 16:9](docs/images/06-before-16x9.jpg) | ![After 3:2](docs/images/07-after-3x2.jpg) |
 
-## What this does (and doesn't do)
+## How it works
 
-- **Does NOT modify or bundle any camera payloads.** All patching logic, SHA-256 library pins, packet guards, and simulated self-tests come straight from your own clone of [ArcaneLantern/fx30-open-gate-test](https://github.com/ArcaneLantern/fx30-open-gate-test) (requires the `69fbfcc`+ 1-plug update).
-- Wraps the unmodified upstream Python scripts (`fx30_apply.py` / `fx30_run.py`) in a single-button 280×240 landscape Whisplay UI, detaches Linux `usb-storage` cleanly, and shows live 5-step progress and RGB LED status.
-- Everything remains 100% RAM-only (pulling the FX30 battery with USB unplugged resets the camera to stock). Expect rough edges—use at your own risk.
+This repo contains only the Whisplay UI, button handler, udev rule, and systemd unit. It does not bundle or modify any of ArcaneLantern's camera payloads or scripts. You clone `fx30-open-gate-test` separately onto the Pi, and `injector.py` runs the unmodified `fx30_apply.py` and `fx30_run.py` scripts from there (requires commit `69fbfcc` or newer for 1-plug mode).
+
+Before starting a live run, `injector.py` detaches the Linux `usb-storage` kernel driver from the camera, feeds `6.01` and `YES` to `fx30_apply.py`, and tracks each step (`CHK`, `K5`, `K16`, `K19`, `S16`) on the 280x240 landscape screen and RGB LED.
+
+Everything stays in camera RAM. Pulling the FX30 battery with USB unplugged resets the camera to stock. Expect rough edges and use at your own risk.
 
 ## Hardware
 
-- Raspberry Pi Zero 2 W (Raspberry Pi OS / Debian)
-- [PiSugar Whisplay HAT](https://github.com/PiSugar/Whisplay) (240×280 LCD, RGB LED, single side button)
-- PiSugar 3 battery pack (optional, for pocket use)
-- **Micro-USB OTG adapter** (`micro-USB male → USB-A female`) + **`USB-A → USB-C` data cable**
-  - Plug into the Pi Zero's **inner `USB` data port** (closer to mini-HDMI).
-  - Passive `micro-USB male → USB-C female` adapters won't trigger USB-C host mode with a C-to-C cable—you need an OTG USB-A host adapter + A-to-C data cable.
+- Raspberry Pi Zero 2 W on Raspberry Pi OS or Debian
+- [PiSugar Whisplay HAT](https://github.com/PiSugar/Whisplay)
+- PiSugar 3 battery (optional, for untethered use)
+- Micro-USB OTG host adapter (micro-USB male to USB-A female) plus a USB-A to USB-C data cable
 
-## Controls (single side button)
+Use the Pi Zero's inner `USB` port (closest to mini-HDMI). Passive micro-USB male to USB-C female adapters will not trigger USB-C host mode with a C-to-C cable, so stick to an OTG USB-A adapter and an A-to-C data cable.
 
-- **Tap:** Cycle modes (`5.7K Open Gate`, `4K Open Gate`, `Read-Only Check`, `Self-Test (Sim)`)
-- **Hold (~0.65s):** Run the highlighted mode
+## Controls
 
-## Setup on a Pi Zero 2 W
+The whole UI uses the single Whisplay side button. Tap to move to the next mode (`5.7K Open Gate`, `4K Open Gate`, `Read-Only Check`, `Self-Test (Sim)`). Hold for about 0.65 seconds to run the selected mode.
 
-1. Install Whisplay runtime (`~/Whisplay`) per [PiSugar/Whisplay](https://github.com/PiSugar/Whisplay), plus `python3-usb`, `python3-pycryptodome`, and `python3-pil`:
-   ```bash
-   sudo apt-get update && sudo apt-get install -y python3-usb python3-pycryptodome python3-pil
-   ```
-2. Clone the upstream FX30 kit and this frontend into your home directory:
-   ```bash
-   cd ~
-   git clone https://github.com/ArcaneLantern/fx30-open-gate-test.git
-   git clone https://github.com/turbojosh22/fx30-whisplay-injector.git
-   ```
-3. Install the Sony USB udev rule (so non-root `libusb` can talk to the FX30) and systemd service (edit `User=` / paths in `systemd/fx30-injector.service` if your username isn't `pi`):
-   ```bash
-   sudo cp ~/fx30-whisplay-injector/systemd/99-sony-fx30.rules /etc/udev/rules.d/
-   sudo chmod 0644 /etc/udev/rules.d/99-sony-fx30.rules
-   sudo udevadm control --reload-rules
+## Setup
 
-   sudo cp ~/fx30-whisplay-injector/systemd/fx30-injector.service /etc/systemd/system/
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now fx30-injector.service
-   ```
+Install the [PiSugar Whisplay](https://github.com/PiSugar/Whisplay) runtime into `~/Whisplay`, then install the Python dependencies:
 
-## Updating / adding future modes
+```bash
+sudo apt-get update && sudo apt-get install -y python3-usb python3-pycryptodome python3-pil
+```
 
-When upstream adds new modes (like 30p), pull the upstream kit and append a new `FX30Mode` entry to `FX30_MODES` in `fx30_modes.py`:
+Clone the upstream FX30 kit and this repo into your home directory:
+
+```bash
+cd ~
+git clone https://github.com/ArcaneLantern/fx30-open-gate-test.git
+git clone https://github.com/turbojosh22/fx30-whisplay-injector.git
+```
+
+Install the udev rule so non-root `libusb` can open the camera, and enable the systemd service (change `User=` and the paths in `systemd/fx30-injector.service` if your username is not `pi`):
+
+```bash
+sudo cp ~/fx30-whisplay-injector/systemd/99-sony-fx30.rules /etc/udev/rules.d/
+sudo chmod 0644 /etc/udev/rules.d/99-sony-fx30.rules
+sudo udevadm control --reload-rules
+
+sudo cp ~/fx30-whisplay-injector/systemd/fx30-injector.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now fx30-injector.service
+```
+
+## Updating upstream and adding modes
+
+Pull new upstream updates inside `~/fx30-open-gate-test`:
 
 ```bash
 cd ~/fx30-open-gate-test && git pull --ff-only
 ```
 
+Menu items are defined in `FX30_MODES` inside `fx30_modes.py`. Adding a future mode like 30p is just adding another `FX30Mode` entry there.
+
 ## Credits
 
-All of the actual camera work belongs to [ArcaneLantern/fx30-open-gate-test](https://github.com/ArcaneLantern/fx30-open-gate-test). Display/button driver by [PiSugar/Whisplay](https://github.com/PiSugar/Whisplay).
+- [ArcaneLantern/fx30-open-gate-test](https://github.com/ArcaneLantern/fx30-open-gate-test) for all of the FX30 reverse engineering, patching scripts, and safety checks
+- [PiSugar/Whisplay](https://github.com/PiSugar/Whisplay) for the display and button driver
